@@ -51,7 +51,7 @@ set /p "value=> "
 if errorlevel 1 exit /b 1
 if not defined value goto invalid_weight
 set "invalid=!value!"
-for %%D in (0 1 2 3 4 5 6 7 8 9) do set "invalid=!invalid:%%D=!"
+for %%D in (0 1 2 3 4 5 6 7 8 9) do if defined invalid set "invalid=!invalid:%%D=!"
 if defined invalid goto invalid_weight
 if not "!value:~3,1!"=="" goto invalid_weight
 set "padded=00!value!"
