@@ -1,0 +1,29 @@
+name: Проверка BAT в Windows
+
+on:
+  push:
+    branches:
+      - lab2-messengers
+    paths:
+      - '*.bat'
+      - '.github/**'
+
+permissions:
+  contents: read
+
+jobs:
+  console:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pywinpty pyte pillow
+      - run: python .github/scripts/check_windows.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lab2-windows
+          path: |
+            screenshots/
+            report.txt
