@@ -46,7 +46,8 @@ endlocal & set "LAB_WINNER=%winner%" & exit /b 0
 
 :weight
 set "value="
-set /p "value=%~2: "
+echo %~2:
+set /p "value=> "
 if errorlevel 1 exit /b 1
 if not defined value goto invalid_weight
 set "invalid=!value!"

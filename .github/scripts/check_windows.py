@@ -1,3 +1,4 @@
+import sys
 import time
 from pathlib import Path
 from queue import Empty, Queue
@@ -6,6 +7,8 @@ from threading import Thread
 import pyte
 from PIL import Image, ImageDraw, ImageFont
 from winpty import PtyProcess
+
+sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parents[2]
 SCREENSHOTS = ROOT / "screenshots"
@@ -115,7 +118,8 @@ def chapter3(console):
         ("Удобство команды:", "30\r"),
         ("Обслуживание:", "20\r"),
     ]:
-        console.answer(prompt, answer)
+        console.wait(prompt)
+        console.answer("> ", answer)
     for service, ratings in [
         ("Slack", "255"),
         ("Mattermost", "543"),
