@@ -1,5 +1,7 @@
 import time
 from pathlib import Path
+from queue import Empty, Queue
+from threading import Thread
 
 import pyte
 from PIL import Image, ImageDraw, ImageFont
@@ -22,27 +24,40 @@ class Console:
             dimensions=(150, 116),
         )
         self.tail = ""
+        self.start_line = 0
+        self.output = Queue()
+        Thread(target=self.read_output, daemon=True).start()
+
+    def read_output(self):
+        try:
+            while True:
+                data = self.process.read(4096)
+                if data:
+                    self.output.put(data)
+        except (EOFError, OSError):
+            self.output.put(None)
 
     def wait(self, needle):
         deadline = time.monotonic() + 16
         while needle not in self.tail:
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
             try:
-                output = self.process.read(4096, blocking=False)
-            except EOFError:
+                output = self.output.get(timeout=remaining)
+            except Empty:
                 break
-            if output:
-                self.stream.feed(output)
-                self.tail = "\n".join(self.screen.display)
-                continue
-            if time.monotonic() >= deadline:
+            if output is None:
                 break
-            time.sleep(0.06)
+            self.stream.feed(output)
+            self.tail = "\n".join(self.screen.display[self.start_line:])
         if needle not in self.tail:
-            print(self.tail.rstrip())
+            print("\n".join(self.screen.display).rstrip())
             raise AssertionError(f"{self.batch} did not show {needle!r}")
 
     def answer(self, prompt, answer):
         self.wait(prompt)
+        self.start_line = self.screen.cursor.y
         self.tail = ""
         self.process.write(answer)
 
@@ -87,7 +102,8 @@ def chapter1(console):
 
 def chapter2(console):
     for i, answer in enumerate("12345", 1):
-        console.answer(f"Фрагмент {i} из 5", answer)
+        console.wait(f"Фрагмент {i} из 5")
+        console.answer("Тип дефекта:", answer)
     console.wait("Уровень ревьюера: Senior")
     assert "Очки: 10" in console.tail
     assert "Точность: 100%" in console.tail
